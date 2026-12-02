@@ -1,4 +1,8 @@
 //Create a "url" variable for our site's url
+let url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+
+
+
 var output = document.getElementById("message");
 var l_b = document.getElementById("l_b");
 var r_b = document.getElementById("r_b");
@@ -11,6 +15,19 @@ let websocket = new WebSocket(url);
 
 websocket.onmessage = (event) => {
    //Define what the websocket does when it gets a message
+   const msg = JSON.parse(event.data);
+   if (msg.type === "click"){
+      other_click(document.getElementById(msg.id));
+   } else if (msg.type === "status"){
+      // Hangle when 2 players, or only 1 player available
+      if (msg.players >= 2){
+         game_area.classList.remove("game");
+         output.textContent = "";
+      } else {
+         game_area.classList.add("game");
+         output.textContent = "Waiting...";
+      }
+   }
 };
 
 
@@ -27,7 +44,9 @@ function other_click(b_id){
 function user_click(b_id, curr_player=true){
    //Only make a change if no other change is in progress,
    //    or if the site is not properly connected
-   //INCOMPLETE- add conditional check
+   //COMPLETED- add conditional check
+   if(change_seen || !(websocket.readyState === Websocket.OPEN))
+         return;
    change_seen = true;
    let class_choice = curr_player == true ? "clicked" : "opp_clicked";
 
@@ -37,6 +56,7 @@ function user_click(b_id, curr_player=true){
       //If the game is not always multiplayer, modify the conditional to only
       //    run this report-to-socket statement when it is a PvP game
       //INCOMPLETE- send Websocket message
+      websocket.send(JSON.stringify({type: "click", id: b_id.id}));
    }
    setTimeout(() => click_done(b_id, class_choice), 2000);
 }
